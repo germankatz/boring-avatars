@@ -5,6 +5,7 @@ import AvatarBeam from './components/avatar-beam';
 import AvatarSunset from './components/avatar-sunset';
 import AvatarMarble from './components/avatar-marble';
 import type { AvatarProps } from './components/types';
+import { useMotionStyles } from './motion';
 
 const AVATAR_VARIANTS = {
   pixel: AvatarPixel,
@@ -24,9 +25,11 @@ const Avatar = ({
   title = false,
   size = '40px',
   square = false,
+  interactive = true,
   ...otherProps
 }: Partial<AvatarProps> & { variant?: keyof typeof AVATAR_VARIANTS }) => {
   const AvatarComponent = AVATAR_VARIANTS[variant] || AvatarMarble;
+  useMotionStyles(interactive);
 
   return (
     <AvatarComponent
@@ -35,6 +38,7 @@ const Avatar = ({
       title={title}
       size={size}
       square={square}
+      interactive={interactive}
       {...otherProps}
     />
   );

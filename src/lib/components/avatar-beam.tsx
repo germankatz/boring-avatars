@@ -1,9 +1,22 @@
 import * as React from 'react';
 import { hashCode, getUnit, getBoolean, getRandomColor, getContrast } from '../utilities';
+import { followPointer } from '../gaze';
+import { Layer } from './layer';
 import type { AvatarProps } from './types';
 
 const SIZE = 36;
 
+// On hover the head moves this much towards the centre, and the face goes a bit further on its own.
+const HEAD_CENTERING = 0.55;
+const FACE_CENTERING = 0.35;
+// From there both lean towards the pointer, in viewBox units. The difference between them reads as
+// the head turning. Leaning the face any further makes the eyes slide off the body for some names.
+const HEAD_LEAN = 3;
+const FACE_LEAN = 2;
+
+// A turned face looks a bit narrower along the axis it turns on.
+const turned = (axis: 'x' | 'y') =>
+  `calc(1.08 - 0.1 * max(var(--ba-${axis}, 0), -1 * var(--ba-${axis}, 0)))`;
 function generateData(name: string, colors: string[]) {
   const numFromName = hashCode(name);
   const range = colors && colors.length;
@@ -35,9 +48,26 @@ function generateData(name: string, colors: string[]) {
   return data;
 }
 
-const AvatarBeam = ({ name, colors, title, square, size, ...otherProps }: AvatarProps) => {
+const AvatarBeam = ({
+  name,
+  colors,
+  title,
+  square,
+  size,
+  interactive,
+  ...otherProps
+}: AvatarProps) => {
   const data = generateData(name, colors);
   const maskID = React.useId();
+  const faceCenter: [number, number] = [
+    SIZE / 2 + data.faceTranslateX,
+    SIZE / 2 + data.faceTranslateY,
+  ];
+  const look = (centering: number, lean: number) => {
+    const move = (offset: number, axis: 'x' | 'y') =>
+      `calc(${-offset * centering}px + var(--ba-${axis}, 0) * ${lean}px)`;
+    return `translate(${move(data.faceTranslateX, 'x')}, ${move(data.faceTranslateY, 'y')})`;
+  };
 
   return (
     <svg
@@ -47,7 +77,9 @@ const AvatarBeam = ({ name, colors, title, square, size, ...otherProps }: Avatar
       xmlns="http://www.w3.org/2000/svg"
       width={size}
       height={size}
+      data-ba-interactive={interactive ? '' : undefined}
       {...otherProps}
+      {...(interactive && followPointer(otherProps))}
     >
       {title && <title>{name}</title>}
       <mask id={maskID} maskUnits="userSpaceOnUse" x={0} y={0} width={SIZE} height={SIZE}>
@@ -55,76 +87,90 @@ const AvatarBeam = ({ name, colors, title, square, size, ...otherProps }: Avatar
       </mask>
       <g mask={`url(#${maskID})`}>
         <rect width={SIZE} height={SIZE} fill={data.backgroundColor} />
-        <rect
-          x="0"
-          y="0"
-          width={SIZE}
-          height={SIZE}
-          transform={
-            'translate(' +
-            data.wrapperTranslateX +
-            ' ' +
-            data.wrapperTranslateY +
-            ') rotate(' +
-            data.wrapperRotate +
-            ' ' +
-            SIZE / 2 +
-            ' ' +
-            SIZE / 2 +
-            ') scale(' +
-            data.wrapperScale +
-            ')'
-          }
-          fill={data.wrapperColor}
-          rx={data.isCircle ? SIZE : SIZE / 6}
-        />
-        <g
-          transform={
-            'translate(' +
-            data.faceTranslateX +
-            ' ' +
-            data.faceTranslateY +
-            ') rotate(' +
-            data.faceRotate +
-            ' ' +
-            SIZE / 2 +
-            ' ' +
-            SIZE / 2 +
-            ')'
-          }
+        <Layer
+          interactive={interactive}
+          origin={faceCenter}
+          hover={`${look(HEAD_CENTERING, HEAD_LEAN)} rotate(${-data.faceRotate}deg)`}
+          duration={450}
         >
-          {data.isMouthOpen ? (
-            <path
-              d={'M15 ' + (19 + data.mouthSpread) + 'c2 1 4 1 6 0'}
-              stroke={data.faceColor}
-              fill="none"
-              strokeLinecap="round"
-            />
-          ) : (
-            <path
-              d={'M13,' + (19 + data.mouthSpread) + ' a1,0.75 0 0,0 10,0'}
-              fill={data.faceColor}
-            />
-          )}
           <rect
-            x={14 - data.eyeSpread}
-            y={14}
-            width={1.5}
-            height={2}
-            rx={1}
-            stroke="none"
-            fill={data.faceColor}
+            x="0"
+            y="0"
+            width={SIZE}
+            height={SIZE}
+            transform={
+              'translate(' +
+              data.wrapperTranslateX +
+              ' ' +
+              data.wrapperTranslateY +
+              ') rotate(' +
+              data.wrapperRotate +
+              ' ' +
+              SIZE / 2 +
+              ' ' +
+              SIZE / 2 +
+              ') scale(' +
+              data.wrapperScale +
+              ')'
+            }
+            fill={data.wrapperColor}
+            rx={data.isCircle ? SIZE : SIZE / 6}
           />
-          <rect
-            x={20 + data.eyeSpread}
-            y={14}
-            width={1.5}
-            height={2}
-            rx={1}
-            stroke="none"
-            fill={data.faceColor}
-          />
-        </g>
+          <Layer
+            interactive={interactive}
+            origin={faceCenter}
+            hover={`${look(FACE_CENTERING, FACE_LEAN)} scale(${turned('x')}, ${turned('y')})`}
+            duration={450}
+          >
+            <g
+              transform={
+                'translate(' +
+                data.faceTranslateX +
+                ' ' +
+                data.faceTranslateY +
+                ') rotate(' +
+                data.faceRotate +
+                ' ' +
+                SIZE / 2 +
+                ' ' +
+                SIZE / 2 +
+                ')'
+              }
+            >
+              {data.isMouthOpen ? (
+                <path
+                  d={'M15 ' + (19 + data.mouthSpread) + 'c2 1 4 1 6 0'}
+                  stroke={data.faceColor}
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              ) : (
+                <path
+                  d={'M13,' + (19 + data.mouthSpread) + ' a1,0.75 0 0,0 10,0'}
+                  fill={data.faceColor}
+                />
+              )}
+              <rect
+                x={14 - data.eyeSpread}
+                y={14}
+                width={1.5}
+                height={2}
+                rx={1}
+                stroke="none"
+                fill={data.faceColor}
+              />
+              <rect
+                x={20 + data.eyeSpread}
+                y={14}
+                width={1.5}
+                height={2}
+                rx={1}
+                stroke="none"
+                fill={data.faceColor}
+              />
+            </g>
+          </Layer>
+        </Layer>
       </g>
     </svg>
   );

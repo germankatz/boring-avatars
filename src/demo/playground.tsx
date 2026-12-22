@@ -9,7 +9,7 @@ const paletteColors = colors;
 
 const Header = styled.header`
   display: grid;
-  grid-template-columns: auto 1fr auto auto auto auto;
+  grid-template-columns: auto 1fr auto auto auto auto auto;
   padding: var(--pagePadding);
   align-items: center;
   grid-gap: var(--sp-s);
@@ -75,10 +75,18 @@ interface AvatarWrapperProps {
   playgroundColors: string[];
   size: number;
   square: boolean;
+  interactive: boolean;
   variant: 'beam' | 'bauhaus' | 'ring' | 'sunset' | 'pixel' | 'marble';
 }
 
-const AvatarWrapper = ({ name, playgroundColors, size, square, variant }: AvatarWrapperProps) => {
+const AvatarWrapper = ({
+  name,
+  playgroundColors,
+  size,
+  square,
+  interactive,
+  variant,
+}: AvatarWrapperProps) => {
   const [avatarName, setAvatarName] = useState<string>(name);
   const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => event.target.select();
   const ref = useRef<HTMLDivElement>(null);
@@ -104,6 +112,7 @@ const AvatarWrapper = ({ name, playgroundColors, size, square, variant }: Avatar
           size={size}
           variant={variant}
           square={square}
+          interactive={interactive}
         />
       </AvatarSection>
       <Input
@@ -160,7 +169,9 @@ const SizeDot = ({
         return 0;
     }
   };
-  return <SizeDotWrapper isSelected={isSelected} icon={<Dot size={getSize()} />} onClick={onClick} />;
+  return (
+    <SizeDotWrapper isSelected={isSelected} icon={<Dot size={getSize()} />} onClick={onClick} />
+  );
 };
 
 export const Playground = () => {
@@ -190,6 +201,7 @@ export const Playground = () => {
   const [avatarSize, setAvatarSize] = useState(avatarSizes.medium);
   const [variant, setVariant] = useState<AvatarWrapperProps['variant']>('beam');
   const [isSquare, setSquare] = useState(false);
+  const [isInteractive, setInteractive] = useState(true);
 
   return (
     <>
@@ -232,6 +244,9 @@ export const Playground = () => {
 
         <Button onClick={() => handleRandomColors()}>Random palette</Button>
         <Button onClick={() => setSquare(!isSquare)}>{isSquare ? 'Round' : 'Square'}</Button>
+        <Button onClick={() => setInteractive(!isInteractive)}>
+          Motion {isInteractive ? 'on' : 'off'}
+        </Button>
         <SegmentGroup>
           {Object.entries(avatarSizes).map(([, value], index) => (
             <SizeDot
@@ -249,6 +264,7 @@ export const Playground = () => {
             key={name}
             size={avatarSize}
             square={isSquare}
+            interactive={isInteractive}
             name={exampleName}
             playgroundColors={filteredColors}
             variant={variant}

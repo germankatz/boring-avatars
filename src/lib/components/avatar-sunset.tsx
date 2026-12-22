@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { hashCode, getRandomColor } from '../utilities';
+import { hashCode, getBoolean, getRandomColor } from '../utilities';
+import { Layer } from './layer';
 import type { AvatarProps } from './types';
 
 const ELEMENTS = 4;
@@ -16,10 +17,20 @@ function generateColors(name: string, colors: string[]) {
   return colorsList;
 }
 
-const AvatarSunset = ({ name, colors, title, square, size, ...otherProps }: AvatarProps) => {
+const AvatarSunset = ({
+  name,
+  colors,
+  title,
+  square,
+  size,
+  interactive,
+  ...otherProps
+}: AvatarProps) => {
   const sunsetColors = generateColors(name, colors);
   const nameWithoutSpace = name.replace(/\s/g, '');
   const maskID = React.useId();
+  // Both halves scale from their outer edge by opposite amounts, so they always meet at the horizon.
+  const horizonShift = getBoolean(hashCode(name), 1) ? 0.35 : -0.35;
 
   return (
     <svg
@@ -29,6 +40,7 @@ const AvatarSunset = ({ name, colors, title, square, size, ...otherProps }: Avat
       xmlns="http://www.w3.org/2000/svg"
       width={size}
       height={size}
+      data-ba-interactive={interactive ? '' : undefined}
       {...otherProps}
     >
       {title && <title>{name}</title>}
@@ -36,8 +48,21 @@ const AvatarSunset = ({ name, colors, title, square, size, ...otherProps }: Avat
         <rect width={SIZE} height={SIZE} rx={square ? undefined : SIZE * 2} fill="#FFFFFF" />
       </mask>
       <g mask={`url(#${maskID})`}>
-        <path fill={'url(#gradient_paint0_linear_' + nameWithoutSpace + ')'} d="M0 0h80v40H0z" />
-        <path fill={'url(#gradient_paint1_linear_' + nameWithoutSpace + ')'} d="M0 40h80v40H0z" />
+        <Layer interactive={interactive} hover={`scaleY(${1 + horizonShift})`} duration={500}>
+          {/* Runs slightly under the lower half, so no gap shows at the horizon while it moves. */}
+          <path
+            fill={'url(#gradient_paint0_linear_' + nameWithoutSpace + ')'}
+            d={interactive ? 'M0 0h80v44H0z' : 'M0 0h80v40H0z'}
+          />
+        </Layer>
+        <Layer
+          interactive={interactive}
+          origin={[0, SIZE]}
+          hover={`scaleY(${1 - horizonShift})`}
+          duration={500}
+        >
+          <path fill={'url(#gradient_paint1_linear_' + nameWithoutSpace + ')'} d="M0 40h80v40H0z" />
+        </Layer>
       </g>
       <defs>
         <linearGradient

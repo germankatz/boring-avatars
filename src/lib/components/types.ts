@@ -6,4 +6,5 @@ export type AvatarProps = {
   title?: boolean;
   square?: boolean;
   size?: number | string;
+  interactive?: boolean;
 } & SVGProps<SVGSVGElement>;
