@@ -8,6 +8,10 @@ Boring avatars is an open source React library and a subscription-based service 
 
 </a>
 
+## About this fork
+
+This is a fork of [boringdesigners/boring-avatars](https://github.com/boringdesigners/boring-avatars) where every variant moves on hover, an idea borrowed from [facehash](https://facehash.dev). At rest the avatars look the same as the original ones, so the same name keeps the same avatar.
+
 ## Install
 
 ```
@@ -31,6 +35,7 @@ import Avatar from 'boring-avatars';
 | title   | boolean                                                      | `false`                                                   |
 | name    | string                                                       | `Clara Barton`                                            |
 | variant | oneOf: `marble`, `beam`, `pixel`,`sunset`, `ring`, `bauhaus` | `marble`                                                  |
+| interactive | boolean                                                  | `true`                                                    |
 | colors  | array                                                        | `['#92A1C6', '#146A7C', '#F0AB3D', '#C271B4', '#C20D90']` |
 
 
@@ -68,6 +73,24 @@ The `square` prop is used to make the avatar square.
 ```jsx
 <Avatar name="Helen Keller" square/>
 ```
+
+#### Interactive
+Avatars move when you point at them. Use the `interactive` prop to turn it off and render the plain static SVG.
+
+```jsx
+<Avatar name="Mary Jackson" variant="beam" interactive={false}/>
+```
+
+| Variant | On hover |
+|---------|----------|
+| `beam` | The head straightens up and the face follows the pointer |
+| `marble` | The two stains swirl in opposite directions |
+| `bauhaus` | The block tilts, the circle slides to the centre and the line spins |
+| `ring` | Each ring turns on its own, like a dial |
+| `sunset` | The horizon rises or falls |
+| `pixel` | The rows slide sideways, one after the other |
+
+Only the avatar under the pointer moves, the rest stay still. Except for `beam`, the direction of the movement also comes from the name. Motion stays off on touch screens and respects `prefers-reduced-motion`.
 
 ## API service
 
